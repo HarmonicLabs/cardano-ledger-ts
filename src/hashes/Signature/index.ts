@@ -12,9 +12,7 @@ export class Signature extends Hash
     {
         super( bs instanceof Hash ? bs.toBuffer() : bs );
 
-        if(!(
-            this._bytes.length === 64
-        ))throw new Error("'Signature' must be an hash of length 64");
+        if( this._bytes.length === 0 ) throw new Error("'Signature' must be an hash of length 64 or a CIP-0206 signature object");
 
         this.cborRef = cborRef ?? subCborRefOrUndef( bs );
     }

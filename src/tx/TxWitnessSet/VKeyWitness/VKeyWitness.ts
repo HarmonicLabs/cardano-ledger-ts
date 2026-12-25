@@ -1,13 +1,17 @@
 import { ToCbor, CborString, Cbor, CborObj, CborArray, CanBeCborString, forceCborString, SubCborRef } from "@harmoniclabs/cbor";
 import { Cloneable } from "@harmoniclabs/cbor/dist/utils/Cloneable";
-import { Hash32, Signature } from "../../../hashes";
+import { Signature } from "../../../hashes";
 import { subCborRefOrUndef, getSubCborRef } from "../../../utils/getSubCborRef";
 import { InvalidCborFormatError } from "../../../utils/InvalidCborFormatError";
 import { ToJson } from "../../../utils/ToJson";
 import { VKey } from "../../TxWitnessSet/VKey";
+import { Hash } from "../../../hashes/Hash";
+import { definiteBytes } from "../../../utils/strictCbor";
 
 export interface IVkey {
-    vkey: Hash32,
+    /** 32-byte ed25519 key or a CIP-0206 vkey object (variable length). */
+    vkey: VKey | Hash,
+    /** 64-byte ed25519 signature or a CIP-0206 signature object (variable length). */
     signature: Signature
 }
 
@@ -28,7 +32,7 @@ export class VKeyWitness
         } = vkeys;
 
         if(!(
-            vkey instanceof Hash32
+            vkey instanceof VKey || vkey instanceof Hash
         ))throw new Error("can't construct 'VKeyWitness' without a 'VKey' as first argument");
         this.vkey = new VKey( vkey )
 
@@ -90,7 +94,9 @@ export class VKeyWitness
         ))throw new InvalidCborFormatError("VKeyWitness");
 
         return new VKeyWitness({
-            vkey: Hash32.fromCborObj( cObj.array[0] ),
+            vkey: new VKey(
+                definiteBytes( cObj.array[0], "VKeyWitness" )
+            ),
             signature: Signature.fromCborObj( cObj.array[1] ),
         }, getSubCborRef( cObj ));
     }

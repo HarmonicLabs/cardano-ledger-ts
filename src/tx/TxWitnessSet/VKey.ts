@@ -1,8 +1,14 @@
 import { blake2b_224 } from "@harmoniclabs/crypto";
 import { PubKeyHash } from "../../credentials/PubKeyHash";
-import { Hash32 } from "../../hashes/Hash32/Hash32";
+import { Hash } from "../../hashes/Hash";
 
-export class VKey extends Hash32
+/**
+ * A public key in a vkey witness.
+ * Classical ed25519 vkeys are 32 bytes; CIP-0206 post-quantum vkey objects
+ * (e.g. 1316 B ML-DSA-44) are carried as-is, so the length is not fixed.
+ * The credential hash is always `blake2b_224` of the stored bytes.
+ */
+export class VKey extends Hash
 {
     /**
      * getter
@@ -24,8 +30,8 @@ export class VKey extends Hash32
         return this._hash;
     }
     
-    constructor( bs: string | Uint8Array | Hash32 )
+    constructor( bs: string | Uint8Array | Hash )
     {
-        super( bs );
+        super( bs instanceof Hash ? bs.toBuffer() : bs );
     }
 };
