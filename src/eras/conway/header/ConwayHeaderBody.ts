@@ -176,10 +176,14 @@ export class ConwayHeaderBody
                 ? cHdrBody.array[0].array 
                 : (() => { throw new InvalidCborFormatError("ConwayHeaderBody"); })();
     
+        const isNullPrevHash = _cPrevHash === undefined || (
+            _cPrevHash instanceof CborSimple && _cPrevHash.simple === null
+        );
+
         if (!(
             _cBlockNo instanceof CborUInt &&
             _cSlotNo instanceof CborUInt &&
-            (_cPrevHash instanceof CborBytes || _cPrevHash === undefined) && // Allow nil per CDDL
+            (_cPrevHash instanceof CborBytes || isNullPrevHash) && // Allow nil per CDDL
             _cIssuerVkey instanceof CborBytes &&
             _cVrfVkey instanceof CborBytes &&
             _cBlockBodySize instanceof CborUInt &&
@@ -191,7 +195,7 @@ export class ConwayHeaderBody
         const conwayHeaderBody = new ConwayHeaderBody({
             blockNumber: Number(_cBlockNo.num),
             slot: _cSlotNo.num,
-            prevHash: ( _cPrevHash === undefined ? undefined : definiteBytes( _cPrevHash, "ConwayHeaderBody prev_hash" ) ) as U8Arr32 | undefined, // Handle nil case
+            prevHash: isNullPrevHash ? undefined : definiteBytes( _cPrevHash, "ConwayHeaderBody prev_hash" ) as U8Arr32, // Handle nil case
             issuerPubKey: definiteBytes( _cIssuerVkey, "ConwayHeaderBody issuer_vkey" ) as U8Arr32,
             vrfPubKey: definiteBytes( _cVrfVkey, "ConwayHeaderBody vrf_vkey" ) as U8Arr32,
             vrfResult: VrfCert.fromCborObj(_cVrfCert),

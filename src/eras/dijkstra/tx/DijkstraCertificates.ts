@@ -13,6 +13,7 @@ import { InvalidCborFormatError } from "../../../utils/InvalidCborFormatError";
     - tag 5 (genesis delegation) and tag 6 (MIR) are rejected;
     - pool_registration_cert = (3, operator, vrf_keyhash, ? bls_key/ nil, pledge, ...)
       `bls_key = [bls_pubkey : bytes .size 96, bls_possession_proof : bytes .size 48]`
+      or `[bytes .size 192, bytes .size 96]` (newer ledger)
       Decoding peeks the 4th element: a list is the key, a null is "no key"
       (the null is consumed), anything else means the field is absent
       (StakePool.hs decodeBlsKeyBackwardsCompatible).
@@ -20,9 +21,13 @@ import { InvalidCborFormatError } from "../../../utils/InvalidCborFormatError";
 */
 
 export interface IBlsKey {
-    publicKey: Uint8Array; // 96 bytes
-    possessionProof: Uint8Array; // 48 bytes
+    publicKey: Uint8Array; // 192 or 96 bytes
+    possessionProof: Uint8Array; // 96 or 48 bytes
 }
+
+const isBlsKey = ( publicKey: Uint8Array, possessionProof: Uint8Array ): boolean =>
+    ( publicKey.length === 192 && possessionProof.length === 96 ) ||
+    ( publicKey.length === 96 && possessionProof.length === 48 );
 
 export interface IDijkstraCertPoolRegistration extends ICertPoolRegistration {
     blsKey?: IBlsKey | null;
@@ -44,9 +49,10 @@ export class DijkstraCertPoolRegistration extends CertPoolRegistration
         this.blsKey = cert.blsKey ?? null;
         this.blsKeyExplicitNil = this.blsKey === null && cert.blsKeyExplicitNil === true;
         if( this.blsKey !== null && !(
-            this.blsKey.publicKey instanceof Uint8Array && this.blsKey.publicKey.length === 96 &&
-            this.blsKey.possessionProof instanceof Uint8Array && this.blsKey.possessionProof.length === 48
-        )) throw new Error("invalid bls_key: expected [bytes .size 96, bytes .size 48]");
+            this.blsKey.publicKey instanceof Uint8Array &&
+            this.blsKey.possessionProof instanceof Uint8Array &&
+            isBlsKey( this.blsKey.publicKey, this.blsKey.possessionProof )
+        )) throw new Error("invalid bls_key: expected [bytes .size 192, bytes .size 96] or [bytes .size 96, bytes .size 48]");
     }
 
     toCborObj(): CborArray
@@ -82,8 +88,8 @@ export class DijkstraCertPoolRegistration extends CertPoolRegistration
             const [ pk, pop ] = fourth.array;
             if(!(
                 fourth.array.length === 2 &&
-                pk instanceof CborBytes && pk.bytes.length === 96 &&
-                pop instanceof CborBytes && pop.bytes.length === 48
+                pk instanceof CborBytes && pop instanceof CborBytes &&
+                isBlsKey( pk.bytes, pop.bytes )
             )) throw new InvalidCborFormatError("DijkstraCertPoolRegistration: invalid bls_key");
             blsKey = { publicKey: pk.bytes, possessionProof: pop.bytes };
             rest = [ arr[0], arr[1], ...arr.slice( 3 ) ];
