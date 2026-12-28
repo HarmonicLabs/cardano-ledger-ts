@@ -324,8 +324,8 @@ export class ConwayTxWitnessSet
                     v: this.sourceFields?.[5] ??
                     ( ( this.redeemers as any ).cborRef instanceof SubCborRef ?
                         Cbor.parse( ( this.redeemers as any ).cborRef.toBuffer() ) :
-                        new CborArray(
-                            this.redeemers.map( r => r.toCborObj() )
+                        new CborMap(
+                            this.redeemers.map( r => r.toCborMapEntry() )
                         )
                     )
                 },
