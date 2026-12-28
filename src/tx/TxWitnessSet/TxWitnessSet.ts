@@ -12,7 +12,7 @@ import { TxRedeemer } from "./TxRedeemer";
 import { VKeyWitness } from "./VKeyWitness/VKeyWitness";
 import { getCborSet, isCborSet } from "../../utils/getCborSet";
 import { getSubCborRef, subCborRefOrUndef } from "../../utils/getSubCborRef";
-import { WitnessSetFieldSources, encodeCborSetLike, unchangedWitnessField } from "../../utils/witnessSetCbor";
+import { WitnessSetFieldSources, encodeCborSetLike, encodeRedeemers, unchangedWitnessField } from "../../utils/witnessSetCbor";
 
 
 export interface ITxWitnessSet {
@@ -308,10 +308,7 @@ export class TxWitnessSet
                 this.redeemers === undefined ? undefined :
                 {
                     k: new CborUInt( 5 ),
-                    v: unchangedWitnessField(
-                        this.sourceFields?.[5],
-                        this.redeemers.map( r => r.toCborObj() )
-                    )
+                    v: encodeRedeemers( this.sourceFields?.[5], this.redeemers )
                 },
 
                 this.plutusV2Scripts === undefined ? undefined :

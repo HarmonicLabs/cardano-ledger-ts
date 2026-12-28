@@ -1,4 +1,4 @@
-import { CborArray, CborObj, CborTag } from "@harmoniclabs/cbor";
+import { CborArray, CborMap, CborMapEntry, CborObj, CborTag } from "@harmoniclabs/cbor";
 
 export type WitnessSetFieldSources = ( CborObj | undefined )[];
 
@@ -35,4 +35,17 @@ export function unchangedWitnessField(
 ): CborObj
 {
     return sourceField ?? new CborArray( elements );
+}
+
+/**
+ * Redeemers built from scratch are written as a map: the only form the ledger
+ * accepts from protocol version 12, and valid since Conway. A decoded field
+ * keeps the form it arrived in.
+ */
+export function encodeRedeemers(
+    sourceField: CborObj | undefined,
+    redeemers: { toCborMapEntry: () => CborMapEntry }[]
+): CborObj
+{
+    return sourceField ?? new CborMap( redeemers.map( r => r.toCborMapEntry() ) );
 }

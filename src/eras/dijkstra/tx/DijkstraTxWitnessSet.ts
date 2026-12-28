@@ -8,7 +8,7 @@ import { Hash28 } from "../../../hashes";
 import { DijkstraTxRedeemer } from "./DijkstraTxRedeemer";
 import { isCborSet, getCborSet } from "../../../utils/getCborSet";
 import { subCborRefOrUndef, getSubCborRef } from "../../../utils/getSubCborRef";
-import { WitnessSetFieldSources, encodeCborSetLike, unchangedWitnessField } from "../../../utils/witnessSetCbor";
+import { WitnessSetFieldSources, encodeCborSetLike, encodeRedeemers, unchangedWitnessField } from "../../../utils/witnessSetCbor";
 import { InvalidCborFormatError } from "../../../utils/InvalidCborFormatError";
 import { ToJson } from "../../../utils/ToJson";
 import { BootstrapWitness } from "../../../tx/TxWitnessSet/BootstrapWitness";
@@ -319,10 +319,7 @@ export class DijkstraTxWitnessSet
                 this.redeemers === undefined ? undefined :
                 {
                     k: new CborUInt( 5 ),
-                    v: unchangedWitnessField(
-                        this.sourceFields?.[5],
-                        this.redeemers.map( r => r.toCborObj() )
-                    )
+                    v: encodeRedeemers( this.sourceFields?.[5], this.redeemers )
                 },
 
                 this.plutusV2Scripts === undefined ? undefined :
